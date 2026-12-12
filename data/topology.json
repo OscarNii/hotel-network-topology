@@ -1,0 +1,422 @@
+{
+    "$schema": "../schemas/topology.schema.json",
+    "designPrinciples": [
+        "Separate guest and staff/office internet paths.",
+        "Place each hotel service in its own VLAN and broadcast domain.",
+        "Carry service VLANs across shared infrastructure using 802.1Q tagged trunks.",
+        "Apply service-specific port profiles at room and endpoint uplinks.",
+        "Protect operational systems from guest traffic through logical segmentation and edge controls.",
+        "Keep voice, CCTV, and POS traffic isolated for security and troubleshooting."
+    ],
+    "layers": [
+        {
+            "description": "Separate external paths for guest internet, voice, and staff/office connectivity.",
+            "id": "wan",
+            "name": "WAN / External Connectivity",
+            "order": 1
+        },
+        {
+            "description": "Guest gateway, IP PBX, and staff/office firewall boundary.",
+            "id": "edge",
+            "name": "Gateways & Firewalls",
+            "order": 2
+        },
+        {
+            "description": "802.1Q trunking carries service VLANs across the switching fabric.",
+            "id": "core",
+            "name": "Core & Distribution",
+            "order": 3
+        },
+        {
+            "description": "Room access points, voice endpoints, staff systems, CCTV, and POS services.",
+            "id": "access",
+            "name": "Access & Endpoints",
+            "order": 4
+        }
+    ],
+    "links": [
+        {
+            "id": "guest-isp-to-mikrotik",
+            "label": "Guest internet",
+            "source": "guest-isp",
+            "target": "mikrotik-router",
+            "type": "wan",
+            "vlans": [
+                101
+            ]
+        },
+        {
+            "id": "sip-to-pbx",
+            "label": "SIP trunk",
+            "source": "mtn-sip-trunk",
+            "target": "ucm6204-pbx",
+            "type": "sip-trunk",
+            "vlans": [
+                102
+            ]
+        },
+        {
+            "id": "staff-isp-to-asa",
+            "label": "Staff/office internet",
+            "source": "staff-isp",
+            "target": "cisco-asa",
+            "type": "wan",
+            "vlans": []
+        },
+        {
+            "id": "mikrotik-to-pbx",
+            "label": "Voice routing",
+            "source": "mikrotik-router",
+            "target": "ucm6204-pbx",
+            "type": "routed-link",
+            "vlans": [
+                102
+            ]
+        },
+        {
+            "id": "pbx-to-core1",
+            "label": "Voice VLAN",
+            "source": "ucm6204-pbx",
+            "target": "core1",
+            "type": "access-link",
+            "vlans": [
+                102
+            ]
+        },
+        {
+            "id": "core1-to-staff-mdu",
+            "label": "802.1Q trunk",
+            "source": "core1",
+            "target": "staff-mdu",
+            "type": "trunk",
+            "vlans": [
+                101,
+                102,
+                103,
+                104,
+                105
+            ]
+        },
+        {
+            "id": "core1-to-core2",
+            "label": "Trunk \u2014 VLANs 101\u2013105",
+            "source": "core1",
+            "target": "core2",
+            "type": "trunk",
+            "vlans": [
+                101,
+                102,
+                103,
+                104,
+                105
+            ]
+        },
+        {
+            "id": "core2-to-room-aps",
+            "label": "Room uplinks",
+            "source": "core2",
+            "target": "guest-mdu-room-aps",
+            "type": "trunk",
+            "vlans": [
+                101,
+                102,
+                103,
+                104,
+                105
+            ]
+        },
+        {
+            "id": "core2-to-voice",
+            "label": "Voice VLAN 102",
+            "source": "core2",
+            "target": "voice-endpoints",
+            "type": "access-link",
+            "vlans": [
+                102
+            ]
+        },
+        {
+            "id": "core2-to-office",
+            "label": "Staff/office LAN",
+            "source": "core2",
+            "target": "office-network",
+            "type": "access-link",
+            "vlans": []
+        },
+        {
+            "id": "core2-to-cctv",
+            "label": "CCTV VLAN 103",
+            "source": "core2",
+            "target": "cctv",
+            "type": "access-link",
+            "vlans": [
+                103
+            ]
+        },
+        {
+            "id": "core2-to-ascott-pos",
+            "label": "POS VLAN 104",
+            "source": "core2",
+            "target": "ascott-pos",
+            "type": "access-link",
+            "vlans": [
+                104
+            ]
+        },
+        {
+            "id": "core2-to-hotel-pos",
+            "label": "POS VLAN 105",
+            "source": "core2",
+            "target": "hotel-pos",
+            "type": "access-link",
+            "vlans": [
+                105
+            ]
+        },
+        {
+            "id": "controller-to-core2",
+            "label": "AP management",
+            "source": "unifi-controller",
+            "target": "core2",
+            "type": "management",
+            "vlans": [
+                101
+            ]
+        }
+    ],
+    "metadata": {
+        "anonymisation": {
+            "enabled": true,
+            "note": "All IP addresses are anonymised examples and do not represent the production network."
+        },
+        "author": "Emmanuel Oscar Sowah Jnr",
+        "organisation": "Hotel (anonymised)",
+        "period": {
+            "end": "2023-12",
+            "start": "2022-04"
+        },
+        "project": "Hotel network topology",
+        "role": "Assistant IT Manager",
+        "title": "Hotel Network Segmentation & Infrastructure Design \u2014 Hotel"
+    },
+    "nodes": [
+        {
+            "description": "Dedicated external connectivity path for guest internet traffic.",
+            "id": "guest-isp",
+            "label": "Guest Internet ISP",
+            "layer": "wan",
+            "type": "isp",
+            "vlans": [
+                101
+            ]
+        },
+        {
+            "description": "External SIP voice service delivered on the voice VLAN.",
+            "id": "mtn-sip-trunk",
+            "label": "MTN SIP Trunk",
+            "layer": "wan",
+            "type": "voice-service",
+            "vlans": [
+                102
+            ]
+        },
+        {
+            "description": "Separate external connectivity path for staff and office systems.",
+            "id": "staff-isp",
+            "label": "Staff / Office ISP",
+            "layer": "wan",
+            "type": "isp",
+            "vlans": []
+        },
+        {
+            "description": "Guest gateway and Wi-Fi edge.",
+            "id": "mikrotik-router",
+            "label": "MikroTik Router",
+            "layer": "edge",
+            "managementAddress": "10.40.0.1/20",
+            "type": "router",
+            "vlans": [
+                101,
+                102
+            ]
+        },
+        {
+            "description": "IP PBX supporting room and lobby telephony.",
+            "id": "ucm6204-pbx",
+            "label": "Grandstream UCM6204 IP PBX",
+            "layer": "edge",
+            "managementAddress": "172.20.10.250/21",
+            "type": "pbx",
+            "vlans": [
+                102
+            ]
+        },
+        {
+            "description": "Firewall boundary protecting staff and office connectivity.",
+            "id": "cisco-asa",
+            "label": "Cisco ASA Firewall",
+            "layer": "edge",
+            "type": "firewall",
+            "vlans": []
+        },
+        {
+            "description": "Core uplink switch carrying tagged service VLANs.",
+            "id": "core1",
+            "label": "Uplink Switch (core1)",
+            "layer": "core",
+            "type": "core-switch",
+            "vlans": [
+                101,
+                102,
+                103,
+                104,
+                105
+            ]
+        },
+        {
+            "description": "Staff distribution point connected to the core uplink.",
+            "id": "staff-mdu",
+            "label": "Staff MDU",
+            "layer": "core",
+            "type": "distribution",
+            "vlans": [
+                101,
+                102,
+                103,
+                104,
+                105
+            ]
+        },
+        {
+            "description": "Access/distribution switch for room uplinks and access points.",
+            "id": "core2",
+            "label": "AP Switch (core2)",
+            "layer": "core",
+            "managementAddress": "10.40.7.254",
+            "type": "access-switch",
+            "vlans": [
+                101,
+                102,
+                103,
+                104,
+                105
+            ]
+        },
+        {
+            "description": "Centralised management for UniFi access points.",
+            "id": "unifi-controller",
+            "label": "UniFi Controller",
+            "layer": "core",
+            "managementAddress": "10.40.7.10",
+            "type": "management",
+            "vlans": [
+                101
+            ]
+        },
+        {
+            "description": "Room uplinks and UniFi access points delivering in-room services.",
+            "id": "guest-mdu-room-aps",
+            "label": "Guest MDU & Room APs",
+            "layer": "access",
+            "type": "wireless-access",
+            "vlans": [
+                101,
+                102,
+                103,
+                104,
+                105
+            ]
+        },
+        {
+            "description": "Voice endpoints isolated on VLAN 102.",
+            "id": "voice-endpoints",
+            "label": "Avaya Phones & Lobby Handset",
+            "layer": "access",
+            "type": "voice-endpoints",
+            "vlans": [
+                102
+            ]
+        },
+        {
+            "description": "Operational staff and office endpoints.",
+            "id": "office-network",
+            "label": "Staff & Office LANs",
+            "layer": "access",
+            "type": "office-network",
+            "vlans": []
+        },
+        {
+            "description": "Surveillance endpoints and services on VLAN 103.",
+            "id": "cctv",
+            "label": "CCTV",
+            "layer": "access",
+            "type": "security-system",
+            "vlans": [
+                103
+            ]
+        },
+        {
+            "description": "Ascott point-of-sale service on VLAN 104.",
+            "id": "ascott-pos",
+            "label": "Ascott POS",
+            "layer": "access",
+            "type": "pos",
+            "vlans": [
+                104
+            ]
+        },
+        {
+            "description": "Hotel point-of-sale service on VLAN 105.",
+            "id": "hotel-pos",
+            "label": "Hotel POS",
+            "layer": "access",
+            "type": "pos",
+            "vlans": [
+                105
+            ]
+        }
+    ],
+    "outcomes": [
+        "Improved isolation between guest connectivity and operational hotel systems.",
+        "Simplified troubleshooting by service and VLAN.",
+        "Scalable structure for additional rooms, access points, phones, cameras, and POS endpoints.",
+        "Clearer management of wireless, voice, surveillance, and payment-related services."
+    ],
+    "vlans": [
+        {
+            "colour": "#2563eb",
+            "id": 101,
+            "name": "Hotel-Guest WiFi",
+            "purpose": "Isolated wireless connectivity for hotel guests.",
+            "service": "Guest Wi-Fi"
+        },
+        {
+            "colour": "#7c3aed",
+            "id": 102,
+            "name": "Hotel Voice",
+            "purpose": "SIP trunk, IP PBX, room phones, and lobby telephony.",
+            "service": "Voice"
+        },
+        {
+            "colour": "#dc2626",
+            "id": 103,
+            "name": "Hotel CCTV",
+            "purpose": "Surveillance traffic separated from guest and office services.",
+            "service": "CCTV"
+        },
+        {
+            "colour": "#d97706",
+            "id": 104,
+            "name": "Ascott POS Network",
+            "purpose": "Point-of-sale traffic for the Ascott service.",
+            "service": "Ascott POS"
+        },
+        {
+            "colour": "#059669",
+            "id": 105,
+            "name": "Hotel POS",
+            "purpose": "Point-of-sale traffic for hotel operations.",
+            "service": "Hotel POS"
+        }
+    ]
+}
