@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hotel Network Topology</title>
+  <meta name="description" content="Interactive, anonymised case study of a segmented hotel network design.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #071426;
+      --panel: rgba(255,255,255,.07);
+      --panel-strong: rgba(255,255,255,.11);
+      --text: #f8fbff;
+      --muted: #bcd7f5;
+      --line: rgba(255,255,255,.14);
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 88% 0%, rgba(37,99,235,.38), transparent 34rem),
+        radial-gradient(circle at 0% 100%, rgba(5,150,105,.28), transparent 32rem),
+        var(--bg);
+      color: var(--text);
+    }
+    main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 56px 0 72px; }
+    .eyebrow { color: var(--accent); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: .78rem; }
+    h1 { font-size: clamp(2.4rem, 6vw, 5rem); line-height: .98; margin: 14px 0 18px; max-width: 900px; }
+    .lead { color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.3rem); line-height: 1.65; max-width: 820px; }
+    .hero-card, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      box-shadow: 0 24px 70px rgba(0,0,0,.28);
+      backdrop-filter: blur(18px);
+    }
+    .hero-card { padding: 18px; margin: 34px 0; overflow: hidden; }
+    .hero-card img { display: block; width: 100%; height: auto; border-radius: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0; }
+    .stat { padding: 22px; }
+    .stat strong { display: block; font-size: 2rem; }
+    .stat span { color: var(--muted); }
+    .panel { padding: clamp(22px, 4vw, 38px); margin-top: 24px; }
+    h2 { font-size: clamp(1.7rem, 3vw, 2.5rem); margin: 0 0 12px; }
+    p { color: var(--muted); line-height: 1.7; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
+    button {
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover, button.active { background: var(--accent); color: #04263b; border-color: transparent; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .node {
+      background: rgba(255,255,255,.065);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      min-height: 178px;
+    }
+    .node h3 { margin: 10px 0 8px; font-size: 1.08rem; }
+    .node p { margin: 0; font-size: .95rem; }
+    .tag {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: rgba(56,189,248,.16);
+      color: #bae6fd;
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .vlans { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+    .vlan { color: white; border-radius: 999px; padding: 5px 9px; font-size: .78rem; font-weight: 800; }
+    code { color: #bae6fd; }
+    pre {
+      overflow: auto;
+      background: #04101f;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      color: #dbeafe;
+      line-height: 1.55;
+    }
+    .note { border-left: 4px solid #facc15; padding-left: 16px; }
+    footer { color: var(--muted); margin-top: 34px; }
+    @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Network engineering case study</div>
+    <h1>Hotel Network Segmentation</h1>
+    <p class="lead">
+      A layered hotel infrastructure design separating guest Wi-Fi, staff operations,
+      voice, CCTV, and point-of-sale services across shared switching infrastructure.
+    </p>
+
+    <section class="hero-card" aria-label="Network topology diagram">
+      <img src="../assets/topology.svg" alt="Layered Hotel network topology with anonymised IP addresses">
+    </section>
+
+    <section class="stats" aria-label="Project summary">
+      <div class="panel stat"><strong>5</strong><span>service VLANs</span></div>
+      <div class="panel stat"><strong>2</strong><span>separate ISP paths</span></div>
+      <div class="panel stat"><strong>802.1Q</strong><span>tagged trunking</span></div>
+      <div class="panel stat"><strong>4</strong><span>architecture layers</span></div>
+    </section>
+
+    <section class="panel">
+      <h2>Explore the topology</h2>
+      <p>Filter the JSON-defined nodes by service VLAN. The data model is stored in <code>data/topology.json</code>.</p>
+      <div class="filters" id="filters"></div>
+      <div class="grid" id="nodes"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Design principles</h2>
+      <div class="grid" id="principles"></div>
+      <p class="note">All IP addresses shown are anonymised examples and do not represent the production network.</p>
+    </section>
+
+    <section class="panel">
+      <h2>JSON model</h2>
+      <p>The repository represents layers, VLANs, nodes, links, design principles, and outcomes as structured JSON.</p>
+      <pre id="json-preview">Loading topology.json…</pre>
+    </section>
+
+    <footer>Designed by Emmanuel Oscar Sowah Jnr · Assistant IT Manager · Apr 2022–Dec 2023</footer>
+  </main>
+
+  <script>
+    const fallback = {
+      vlans: [],
+      nodes: [],
+      designPrinciples: []
+    };
+
+    async function loadTopology() {
+      try {
+        const response = await fetch('../data/topology.json');
+        if (!response.ok) throw new Error('Unable to load topology JSON');
+        return await response.json();
+      } catch {
+        return fallback;
+      }
+    }
+
+    function vlanColour(data, id) {
+      return data.vlans.find(vlan => vlan.id === id)?.colour || '#334155';
+    }
+
+    function renderNodes(data, selectedVlan = 'all') {
+      const container = document.querySelector('#nodes');
+      const nodes = data.nodes.filter(node =>
+        selectedVlan === 'all' || node.vlans.includes(Number(selectedVlan))
+      );
+
+      container.innerHTML = nodes.map(node => `
+        <article class="node">
+          <span class="tag">${node.layer}</span>
+          <h3>${node.label}</h3>
+          <p>${node.description}</p>
+          ${node.managementAddress ? `<p><code>${node.managementAddress}</code></p>` : ''}
+          <div class="vlans">
+            ${node.vlans.map(id => `<span class="vlan" style="background:${vlanColour(data, id)}">VLAN ${id}</span>`).join('')}
+          </div>
+        </article>
+      `).join('') || '<p>No nodes match this filter.</p>';
+    }
+
+    loadTopology().then(data => {
+      const filters = document.querySelector('#filters');
+      const options = [
+        { id: 'all', label: 'All services' },
+        ...data.vlans.map(vlan => ({ id: vlan.id, label: `${vlan.id} · ${vlan.service}` }))
+      ];
+
+      filters.innerHTML = options.map((option, index) =>
+        `<button class="${index === 0 ? 'active' : ''}" data-vlan="${option.id}">${option.label}</button>`
+      ).join('');
+
+      filters.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        filters.querySelectorAll('button').forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+        renderNodes(data, button.dataset.vlan);
+      });
+
+      renderNodes(data);
+
+      document.querySelector('#principles').innerHTML = data.designPrinciples.map(principle => `
+        <article class="node"><h3>Design principle</h3><p>${principle}</p></article>
+      `).join('');
+
+      document.querySelector('#json-preview').textContent = JSON.stringify({
+        metadata: data.metadata,
+        vlans: data.vlans,
+        nodes: data.nodes.slice(0, 3),
+        links: data.links.slice(0, 3)
+      }, null, 2);
+    });
+  </script>
+</body>
+</html>
