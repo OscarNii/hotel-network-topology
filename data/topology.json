@@ -1,7 +1,7 @@
 {
     "$schema": "../schemas/topology.schema.json",
     "designPrinciples": [
-        "Separate guest and staff/office internet paths.",
+        "Separate Hotel guest and staff/office internet paths.",
         "Place each hotel service in its own VLAN and broadcast domain.",
         "Carry service VLANs across shared infrastructure using 802.1Q tagged trunks.",
         "Apply service-specific port profiles at room and endpoint uplinks.",
